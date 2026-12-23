@@ -1,0 +1,17 @@
+[
+  {
+    "date": "2026-01-02",
+    "title": "Walk in the park",
+    "text": "<h2>Morning</h2><p>A <strong>cold</strong> and <em>quiet</em> day.</p><ul><li><p>Tea</p></li><li><p>Bread</p></li></ul>"
+  },
+  {
+    "date": "2026-01-02",
+    "title": "",
+    "text": "<p>A second entry on the same day: Grüße, 3 € &amp; ☃.</p><p><img src=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Snow\"></p>"
+  },
+  {
+    "date": "2026-01-05",
+    "title": "Empty entry",
+    "text": ""
+  }
+]
