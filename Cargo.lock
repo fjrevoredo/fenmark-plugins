@@ -919,7 +919,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "mini-diarium-core"
 version = "0.1.0"
-source = "git+https://github.com/fjrevoredo/mini-diarium?rev=cae54d7511c6fe9732dee922717959f694d5cf4d#cae54d7511c6fe9732dee922717959f694d5cf4d"
+source = "git+https://github.com/fjrevoredo/mini-diarium?rev=da4f002ba921349230fa7f35150c42bd8e06516e#da4f002ba921349230fa7f35150c42bd8e06516e"
 dependencies = [
  "ammonia",
  "base64",
@@ -933,6 +933,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rhai",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
@@ -946,7 +947,7 @@ dependencies = [
 [[package]]
 name = "mini-diarium-crypto"
 version = "0.1.0"
-source = "git+https://github.com/fjrevoredo/mini-diarium?rev=cae54d7511c6fe9732dee922717959f694d5cf4d#cae54d7511c6fe9732dee922717959f694d5cf4d"
+source = "git+https://github.com/fjrevoredo/mini-diarium?rev=da4f002ba921349230fa7f35150c42bd8e06516e#da4f002ba921349230fa7f35150c42bd8e06516e"
 dependencies = [
  "aes-gcm",
  "argon2",

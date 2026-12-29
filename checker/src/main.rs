@@ -2,15 +2,21 @@
 //!
 //! `cargo run` checks. `cargo run -- --update` writes the expected results of the samples.
 
-use mini_diarium_core::db::DiaryEntry;
-use mini_diarium_core::import::prepare_entries;
+use mini_diarium_core::db::{
+    create_database_auto, insert_entry_with_images, DatabaseConnection, DiaryEntry,
+};
+use mini_diarium_core::export::{run_export, ExportJournal, ExportRequest};
+use mini_diarium_core::import::{collect_entries, EntrySink, ImportReader};
+use mini_diarium_core::job::JobControl;
 use mini_diarium_core::plugin::rhai_loader::{build_registry, validate_script};
-use mini_diarium_core::plugin::{PluginDetails, PluginKind, PluginRegistry};
+use mini_diarium_core::plugin::{
+    ExportPlugin, ImportPlugin, PluginDetails, PluginInfo, PluginKind, PluginRegistry,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// The Fenmark version that the pinned `mini-diarium-core` belongs to.
 const APP_VERSION: &str = "0.11.0";
@@ -254,14 +260,10 @@ fn run(plugin: &PluginDetails, registry: &PluginRegistry, input: &str) -> Check<
     match plugin.kind {
         PluginKind::Import => {
             let importer = registry.find_importer(id).ok_or("not loaded")?;
-            let entries = importer.parse(input).and_then(prepare_entries);
+            // The import path of the app: it cleans each entry and drops the empty ones.
+            let entries = collect_entries(importer.as_ref(), ImportReader::from_bytes(input));
             Ok(entries.map(|entries| {
-                // The app does not store an entry without a title and text.
-                let entries: Vec<_> = entries
-                    .into_iter()
-                    .filter(|e| !(e.title.trim().is_empty() && e.text.trim().is_empty()))
-                    .map(SampleEntry::from)
-                    .collect();
+                let entries: Vec<_> = entries.into_iter().map(SampleEntry::from).collect();
                 let json = serde_json::to_string_pretty(&entries).expect("strings only");
                 json + "\n"
             }))
@@ -271,10 +273,60 @@ fn run(plugin: &PluginDetails, registry: &PluginRegistry, input: &str) -> Check<
             let entries: Vec<SampleEntry> =
                 serde_json::from_str(input).map_err(|e| format!("input.json: {e}"))?;
             // The same check as for an import: the input must be entries that Fenmark can store.
-            let entries = prepare_entries(entries.into_iter().map(DiaryEntry::from).collect())?;
-            let output = exporter.export(entries, &HashMap::new(), &HashMap::new());
-            Ok(output.map(|output| output.content))
+            let given = Given(entries.into_iter().map(DiaryEntry::from).collect());
+            let entries = collect_entries(&given, ImportReader::from_bytes(""))?;
+            export(exporter.as_ref(), &entries)
         }
+    }
+}
+
+/// An importer that gives fixed entries.
+struct Given(Vec<DiaryEntry>);
+
+impl ImportPlugin for Given {
+    fn info(&self) -> PluginInfo {
+        PluginInfo::default()
+    }
+
+    fn import(&self, _input: ImportReader, sink: EntrySink) -> Result<(), String> {
+        self.0.iter().try_for_each(|entry| sink.add(entry.clone()))
+    }
+}
+
+/// The journal of an export sample.
+struct SampleJournal(Mutex<DatabaseConnection>);
+
+impl ExportJournal for SampleJournal {
+    fn with_journal(
+        &self,
+        step: &mut dyn FnMut(&DatabaseConnection) -> Result<(), String>,
+    ) -> Result<(), String> {
+        step(&self.0.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn check_destination(&self, _path: &Path) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// Exports the entries from a temporary journal, like the app. The outer error is a problem of
+/// the checker, the inner one is the plugin's.
+fn export(exporter: &dyn ExportPlugin, entries: &[DiaryEntry]) -> Check<Check<String>> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let db = create_database_auto(dir.path().join("sample.db"), &[0; 32])?;
+    for entry in entries {
+        insert_entry_with_images(&db, entry)?;
+    }
+    let file = dir.path().join("export");
+    let request = ExportRequest {
+        file: &file,
+        date_from: None,
+        date_to: None,
+    };
+    let journal = Arc::new(SampleJournal(Mutex::new(db)));
+    match run_export(exporter, &request, journal, Arc::new(JobControl::default())) {
+        Ok(_) => read(&file).map(Ok),
+        Err(e) => Ok(Err(e)),
     }
 }
 

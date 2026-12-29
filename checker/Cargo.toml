@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 # The real plugin loader of Fenmark. When you change `rev`, also check `APP_VERSION` in main.rs.
-mini-diarium-core = { git = "https://github.com/fjrevoredo/mini-diarium", rev = "cae54d7511c6fe9732dee922717959f694d5cf4d" }
+mini-diarium-core = { git = "https://github.com/fjrevoredo/mini-diarium", rev = "da4f002ba921349230fa7f35150c42bd8e06516e", features = ["test-support"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
