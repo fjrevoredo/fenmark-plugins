@@ -9,6 +9,7 @@ Each plugin is one `.rhai` file that you can read. Every new plugin and every up
 | Plugin | Type | Purpose |
 |---|---|---|
 | [Plain Text Timeline](plugins/plain-text-timeline) | Export | One text file with all entries |
+| [toolittle Tagebuch (RTF)](plugins/toolittle-tagebuch-rtf) | Import | The German RTF export of toolittle Tagebuch |
 
 ## Install a plugin
 
